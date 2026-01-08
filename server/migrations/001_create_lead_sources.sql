@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS lead_sources (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_lead_sources_name ON lead_sources(name);
+

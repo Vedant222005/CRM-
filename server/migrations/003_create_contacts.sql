@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS contacts (
+  id SERIAL PRIMARY KEY,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100),
+  email VARCHAR(150) NOT NULL UNIQUE,
+  phone VARCHAR(30),
+  company VARCHAR(150),
+  lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_lead ON contacts(lead_id);
+CREATE INDEX IF NOT EXISTS idx_contacts_email ON contacts(email);
+
