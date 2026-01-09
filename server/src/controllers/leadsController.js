@@ -137,15 +137,17 @@ export const updateLeadStatus = async (req, res, next) => {
   try {
     const { error, value } = leadStatusSchema.validate(req.body);
     if (error) return res.status(400).json({ message: error.message });
+
+    // Centralised, strict pipeline definition for leads.
+    // The UI will only surface transitions that are allowed here.
     const allowed = {
-      New: ['Qualified'],
+      New: ['Qualified', 'Lost'],
       Qualified: ['Opportunity', 'Lost'],
-      Opportunity: ['Won', 'Lost', 'Negotiation', 'Proposal'],
-      Negotiation: ['Won', 'Lost'],
-      Proposal: ['Negotiation', 'Won', 'Lost'],
+      Opportunity: ['Won', 'Lost'],
       Won: [],
       Lost: [],
     };
+
     const { rows: currentRows } = await query('SELECT status FROM leads WHERE id = $1', [
       req.params.id,
     ]);

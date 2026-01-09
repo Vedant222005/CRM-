@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  Alert,
   Box,
   Button,
   Chip,
   CircularProgress,
   Grid,
+  Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
@@ -21,6 +23,7 @@ export default function LeadDetail() {
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   const [savingActivity, setSavingActivity] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   const loadLead = async () => {
     const res = await fetchLead(id);
@@ -38,17 +41,36 @@ export default function LeadDetail() {
     try {
       await addLeadActivity(id, payload);
       await loadLead();
+      setSnackbar({ open: true, message: 'Activity added', severity: 'success' });
     } catch (err) {
-      // eslint-disable-next-line no-alert
-      alert(err.message);
+      setSnackbar({
+        open: true,
+        message: err?.response?.data?.message || err.message || 'Failed to add activity',
+        severity: 'error',
+      });
     } finally {
       setSavingActivity(false);
     }
   };
 
   const handleStatusChange = async (newStatus) => {
-    await updateLeadStatus(id, { status: newStatus });
-    loadLead();
+    if (
+      (newStatus === 'Won' || newStatus === 'Lost') &&
+      !window.confirm(`Mark lead as ${newStatus}?`)
+    ) {
+      return;
+    }
+    try {
+      await updateLeadStatus(id, { status: newStatus });
+      await loadLead();
+      setSnackbar({ open: true, message: `Status updated to ${newStatus}`, severity: 'success' });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: err?.response?.data?.message || err.message || 'Failed to update status',
+        severity: 'error',
+      });
+    }
   };
 
   const handleConvertToDeal = async () => {
@@ -63,8 +85,24 @@ export default function LeadDetail() {
       await handleStatusChange('Opportunity');
       navigate('/deals');
     } catch (err) {
-      // eslint-disable-next-line no-alert
-      alert(err.message);
+      setSnackbar({
+        open: true,
+        message: err?.response?.data?.message || err.message || 'Failed to convert to deal',
+        severity: 'error',
+      });
+    }
+  };
+
+  const computeNextActions = (status) => {
+    switch (status) {
+      case 'New':
+        return ['Qualified', 'Lost'];
+      case 'Qualified':
+        return ['Opportunity', 'Lost'];
+      case 'Opportunity':
+        return ['Won', 'Lost'];
+      default:
+        return [];
     }
   };
 
@@ -79,14 +117,29 @@ export default function LeadDetail() {
           <Typography>{lead.email}</Typography>
           <Typography>{lead.phone}</Typography>
           <Stack direction="row" gap={1} mt={1}>
-            <Chip label={lead.status} color="primary" />
+            <Chip
+              label={lead.status}
+              color={
+                lead.status === 'Won'
+                  ? 'success'
+                  : lead.status === 'Lost'
+                  ? 'error'
+                  : lead.status === 'Opportunity'
+                  ? 'warning'
+                  : 'info'
+              }
+              size="medium"
+              sx={{ fontSize: 14, px: 1.5, py: 0.5 }}
+            />
             <Chip label={`Source: ${lead.source_name}`} />
           </Stack>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <Button variant="outlined" onClick={() => handleStatusChange('Qualified')}>
-            Mark Qualified
-          </Button>
+        <Stack direction="row" spacing={1} alignItems="center">
+          {computeNextActions(lead.status).map((next) => (
+            <Button key={next} variant="outlined" onClick={() => handleStatusChange(next)}>
+              {next === 'Won' || next === 'Lost' ? next : `Mark ${next}`}
+            </Button>
+          ))}
           <Button variant="contained" startIcon={<AddIcon />} onClick={handleConvertToDeal}>
             Convert to Deal
           </Button>
@@ -95,9 +148,6 @@ export default function LeadDetail() {
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          <Typography variant="h6" mb={1}>
-            Add Activity
-          </Typography>
           <ActivityForm onSubmit={handleAddActivity} submitting={savingActivity} />
         </Grid>
         <Grid item xs={12} md={6}>
@@ -107,6 +157,21 @@ export default function LeadDetail() {
           <ActivityTimeline activities={lead.activities || []} />
         </Grid>
       </Grid>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+          severity={snackbar.severity}
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

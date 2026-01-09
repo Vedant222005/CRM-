@@ -3,7 +3,11 @@ import { activitySchema } from '../validators/index.js';
 
 export const listActivities = async (req, res, next) => {
   try {
-    const { leadId, dealId } = req.query;
+    // Support both snake_case and camelCase query params for flexibility:
+    // - lead_id / deal_id (documented)
+    // - leadId / dealId (internal usage)
+    const leadId = req.query.lead_id || req.query.leadId;
+    const dealId = req.query.deal_id || req.query.dealId;
     const clauses = [];
     const params = [];
     if (leadId) {

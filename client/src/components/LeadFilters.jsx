@@ -1,4 +1,4 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
+import { Box, Button, FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 
 export default function LeadFilters({
   status,
@@ -8,8 +8,24 @@ export default function LeadFilters({
   sources,
   onChange,
 }) {
+  const handleClear = () => {
+    onChange({ status: undefined, source: undefined, search: '' });
+  };
+
   return (
-    <Box display="flex" gap={2} flexWrap="wrap" mb={2}>
+    <Box
+      display="flex"
+      gap={2}
+      flexWrap="wrap"
+      mb={2}
+      sx={{
+        position: 'sticky',
+        top: 0,
+        zIndex: (theme) => theme.zIndex.appBar - 1,
+        bgcolor: 'background.paper',
+        py: 1,
+      }}
+    >
       <FormControl sx={{ minWidth: 160 }} size="small">
         <InputLabel>Status</InputLabel>
         <Select
@@ -48,6 +64,10 @@ export default function LeadFilters({
         value={search || ''}
         onChange={(e) => onChange({ search: e.target.value || undefined })}
       />
+
+      <Button variant="text" size="small" onClick={handleClear}>
+        Clear Filters
+      </Button>
     </Box>
   );
 }
